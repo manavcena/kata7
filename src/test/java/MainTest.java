@@ -20,7 +20,7 @@ class MainTest {
 
     @BeforeEach
     void setUp() {
-        app = Main.createApp(NODE_ID).start(0); // puerto 0 = puerto libre aleatorio
+        app = Main.createApp(NODE_ID).start(0);
         baseUrl = "http://localhost:" + app.port();
     }
 
