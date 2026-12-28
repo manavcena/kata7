@@ -43,7 +43,7 @@ Las pruebas cubren el comportamiento principal sin necesidad de levantar Docker 
 * Verificación de `/api/v1/books` y `/api/v2/books` (código `200`, `Content-Type: application/json`, cabecera `X-Catalog-Node` y estructura exacta del JSON).
 * Envío correcto de la petición `PUT` al endpoint de registro de un Consul simulado.
 * Manejo de errores cuando Consul no está disponible (`registerInConsul` devuelve `false`).
-* *(Opcional, según tus commits)* Validación de `deregisterFromConsul` ante fallo de conexión y respuesta `404` en rutas inexistentes.
+* Validación de `deregisterFromConsul` ante fallo de conexión y respuesta `404` en rutas inexistentes.
 
 Para ejecutarlas en local con Maven:
 
