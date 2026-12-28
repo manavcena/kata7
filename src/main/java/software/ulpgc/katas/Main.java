@@ -14,7 +14,18 @@ public class Main {
         int port = Integer.parseInt(env("PORT", "8080"));
         String consulUrl = env("CONSUL_URL", "http://consul:8500");
 
-        Javalin app = Javalin.create().start(port);
+        Javalin app = createApp(nodeId).start(port);
+
+        registerInConsul(consulUrl, serviceName, nodeId, serviceHost, port);
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            deregisterFromConsul(consulUrl, nodeId);
+            app.stop();
+        }));
+    }
+
+    public static Javalin createApp(String nodeId) {
+        Javalin app = Javalin.create();
 
         app.get("/health", ctx -> ctx.result("OK"));
 
@@ -30,12 +41,10 @@ public class Main {
             ctx.result("{\"version\":\"v2\",\"node\":\"" + nodeId + "\",\"books\":[{\"title\":\"Clean Code\"},{\"title\":\"DDIA\"}]}");
         });
 
-        registerInConsul(consulUrl, serviceName, nodeId, serviceHost, port);
-
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> deregisterFromConsul(consulUrl, nodeId)));
+        return app;
     }
 
-    private static void registerInConsul(String consulUrl, String name, String id, String host, int port) {
+    public static boolean registerInConsul(String consulUrl, String name, String id, String host, int port) {
         String json = String.format("""
                 {
                   "ID": "%s",
@@ -57,21 +66,26 @@ public class Main {
                     .header("Content-Type", "application/json")
                     .PUT(HttpRequest.BodyPublishers.ofString(json))
                     .build();
-            HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> res = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());
             System.out.println("Registered in Consul: " + id + " (" + name + ")");
+            return res.statusCode() >= 200 && res.statusCode() < 300;
         } catch (Exception e) {
             System.err.println("Error registering in Consul: " + e.getMessage());
+            return false;
         }
     }
 
-    private static void deregisterFromConsul(String consulUrl, String id) {
+    public static boolean deregisterFromConsul(String consulUrl, String id) {
         try {
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(consulUrl + "/v1/agent/service/deregister/" + id))
                     .PUT(HttpRequest.BodyPublishers.noBody())
                     .build();
-            HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());
-        } catch (Exception ignored) {}
+            HttpResponse<String> res = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());
+            return res.statusCode() >= 200 && res.statusCode() < 300;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     private static String env(String key, String fallback) {
