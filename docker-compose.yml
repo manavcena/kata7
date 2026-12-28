@@ -1,0 +1,75 @@
+services:
+  consul:
+    image: hashicorp/consul:1.19
+    command: agent -dev -client=0.0.0.0 -recursor=127.0.0.11
+    ports:
+      - "8500:8500"
+      - "8600:8600/udp"
+    networks:
+      - kata5-net
+
+  nginx:
+    image: nginx:1.27.3
+    ports:
+      - "8088:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - consul
+    networks:
+      - kata5-net
+
+  catalog-v1-a:
+    build: .
+    environment:
+      SERVICE_NAME: catalog-v1
+      NODE_ID: v1-node-1
+      SERVICE_HOST: catalog-v1-a
+      PORT: 8080
+      CONSUL_URL: http://consul:8500
+    depends_on:
+      - consul
+    networks:
+      - kata5-net
+
+  catalog-v1-b:
+    build: .
+    environment:
+      SERVICE_NAME: catalog-v1
+      NODE_ID: v1-node-2
+      SERVICE_HOST: catalog-v1-b
+      PORT: 8080
+      CONSUL_URL: http://consul:8500
+    depends_on:
+      - consul
+    networks:
+      - kata5-net
+
+  catalog-v2-a:
+    build: .
+    environment:
+      SERVICE_NAME: catalog-v2
+      NODE_ID: v2-node-1
+      SERVICE_HOST: catalog-v2-a
+      PORT: 8080
+      CONSUL_URL: http://consul:8500
+    depends_on:
+      - consul
+    networks:
+      - kata5-net
+
+  catalog-v2-b:
+    build: .
+    environment:
+      SERVICE_NAME: catalog-v2
+      NODE_ID: v2-node-2
+      SERVICE_HOST: catalog-v2-b
+      PORT: 8080
+      CONSUL_URL: http://consul:8500
+    depends_on:
+      - consul
+    networks:
+      - kata5-net
+
+networks:
+  kata5-net:
