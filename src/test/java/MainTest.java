@@ -112,4 +112,16 @@ class MainTest {
         boolean ok = Main.deregisterFromConsul("http://localhost:1", NODE_ID);
         assertFalse(ok);
     }
+
+    @Test
+    void unknownEndpointReturns404() throws Exception {
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/api/v1/unknown"))
+                .GET()
+                .build();
+
+        HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(404, res.statusCode());
+    }
 }
