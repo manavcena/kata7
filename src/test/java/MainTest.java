@@ -106,4 +106,10 @@ class MainTest {
         boolean ok = Main.registerInConsul("http://localhost:1", "catalog-v1", NODE_ID, "localhost", app.port());
         assertFalse(ok);
     }
+
+    @Test
+    void deregisterFromConsulReturnsFalseWhenUnavailable() {
+        boolean ok = Main.deregisterFromConsul("http://localhost:1", NODE_ID);
+        assertFalse(ok);
+    }
 }
